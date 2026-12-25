@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 155" width="1200" height="155" role="img" aria-label="HyConDViT-Net Headline Metrics">
+  <defs>
+    <linearGradient id="cardBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#172554"/>
+    </linearGradient>
+    <linearGradient id="c1" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#2DD4BF"/>
+    </linearGradient>
+    <linearGradient id="c2" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#F97316"/>
+    </linearGradient>
+    <linearGradient id="c3" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#A855F7"/>
+      <stop offset="100%" stop-color="#EC4899"/>
+    </linearGradient>
+    <linearGradient id="c4" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+  </defs>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+    <!-- Card 1: 15-Run ROC-AUC -->
+    <g transform="translate(8, 8)">
+      <rect width="282" height="139" rx="14" fill="url(#cardBg)" stroke="#38BDF8" stroke-opacity="0.35" stroke-width="1.2"/>
+      <rect x="0" y="0" width="282" height="4" rx="2" fill="url(#c1)"/>
+      <text x="20" y="34" font-size="12" font-weight="700" fill="#7DD3FC" letter-spacing="0.8">15-RUN MULTI-SEED ROC-AUC</text>
+      <text x="20" y="84" font-size="40" font-weight="800" fill="#F8FAFC">0.9929</text>
+      <text x="20" y="110" font-size="13" fill="#CBD5E1">Acc 94.71%  |  F1 0.9637  |  ECE 0.0528</text>
+      <text x="20" y="128" font-size="11.5" fill="#94A3B8">5 split seeds x 3 training seeds</text>
+    </g>
+
+    <!-- Card 2: Leakage Audit -->
+    <g transform="translate(308, 8)">
+      <rect width="282" height="139" rx="14" fill="url(#cardBg)" stroke="#F59E0B" stroke-opacity="0.35" stroke-width="1.2"/>
+      <rect x="0" y="0" width="282" height="4" rx="2" fill="url(#c2)"/>
+      <text x="20" y="34" font-size="12" font-weight="700" fill="#FCD34D" letter-spacing="0.8">EXACT DUPLICATES PURGED</text>
+      <text x="20" y="84" font-size="40" font-weight="800" fill="#F8FAFC">66.1%</text>
+      <text x="20" y="110" font-size="13" fill="#CBD5E1">11,784 raw -> 2,856 clean images</text>
+      <text x="20" y="128" font-size="11.5" fill="#94A3B8">1,342 disjoint visual groups (70/15/15)</text>
+    </g>
+
+    <!-- Card 3: Blinded Clinician Review -->
+    <g transform="translate(608, 8)">
+      <rect width="282" height="139" rx="14" fill="url(#cardBg)" stroke="#A855F7" stroke-opacity="0.35" stroke-width="1.2"/>
+      <rect x="0" y="0" width="282" height="4" rx="2" fill="url(#c3)"/>
+      <text x="20" y="34" font-size="12" font-weight="700" fill="#D8B4FE" letter-spacing="0.8">BLINDED RADIOLOGIST KAPPA</text>
+      <text x="20" y="84" font-size="40" font-weight="800" fill="#F8FAFC">0.960</text>
+      <text x="20" y="110" font-size="13" fill="#CBD5E1">98.0% agreement across 50 panels</text>
+      <text x="20" y="128" font-size="11.5" fill="#94A3B8">2 independent clinicians (95% CI 0.87-1.00)</text>
+    </g>
+
+    <!-- Card 4: Knowledge Distillation -->
+    <g transform="translate(908, 8)">
+      <rect width="282" height="139" rx="14" fill="url(#cardBg)" stroke="#10B981" stroke-opacity="0.35" stroke-width="1.2"/>
+      <rect x="0" y="0" width="282" height="4" rx="2" fill="url(#c4)"/>
+      <text x="20" y="34" font-size="12" font-weight="700" fill="#6EE7B7" letter-spacing="0.8">DISTILLED STUDENT SPEEDUP</text>
+      <text x="20" y="84" font-size="40" font-weight="800" fill="#F8FAFC">19.0x</text>
+      <text x="20" y="110" font-size="13" fill="#CBD5E1">2.86 ms/img (BS=1)  |  25.9M params</text>
+      <text x="20" y="128" font-size="11.5" fill="#94A3B8">96.98% acc vs 97.36% teacher (397.3M)</text>
+    </g>
+  </g>
+</svg>
