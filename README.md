@@ -1,385 +1,281 @@
 <div align="center">
 
-# HyConDViT-Net
+<h1>HyConDViT-Net</h1>
 
-### A Vision-Based Hybrid Deep Learning Approach Integrating CNNs, Vision Transformers, and Detection Backbones for PCOS Detection from Ultrasound Imaging
+<h3>Calibrated hybrid neural logit fusion for polycystic ovarian morphology classification in ultrasonography</h3>
 
-[![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/)
-[![timm](https://img.shields.io/badge/timm-1.0-4B8BBE)](https://github.com/huggingface/pytorch-image-models)
-[![CUDA](https://img.shields.io/badge/CUDA-enabled-76B900?logo=nvidia&logoColor=white)](https://developer.nvidia.com/cuda-zone)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Made with Jupyter](https://img.shields.io/badge/Jupyter-Notebook-F37626?logo=jupyter&logoColor=white)](HyConDViT_Net_PCOS_v3_Main.ipynb)
+<p>
+  <strong>Official Implementation &amp; Reproducibility Repository</strong><br>
+  <em>Discover Artificial Intelligence</em> (Major Revision, 2026)
+</p>
 
-*A reproducible, tri-family hybrid deep-learning framework for the automated
-detection of Polycystic Ovary Syndrome from ovarian ultrasound imagery — trained,
-validated, and interpreted under a rigorous, clinically honest evaluation protocol.*
+<p>
+  <code>Python 3.14</code> &nbsp;|&nbsp;
+  <code>PyTorch 2.15 + CUDA 13</code> &nbsp;|&nbsp;
+  <code>timm 1.0.32</code> &nbsp;|&nbsp;
+  <code>9 Backbones (3 Families)</code> &nbsp;|&nbsp;
+  <code>15 Multi-Seed Runs</code> &nbsp;|&nbsp;
+  <code>3 External Cohorts</code> &nbsp;|&nbsp;
+  <code>50-Case Blinded Clinical Review</code>
+</p>
+
+<p>
+  <a href="#key-highlights">Highlights</a> &middot;
+  <a href="#architecture-and-calibrated-fusion">Architecture</a> &middot;
+  <a href="#dataset-integrity-audit">Data Audit</a> &middot;
+  <a href="#experimental-results">Results</a> &middot;
+  <a href="#triple-external-validation">External Validation</a> &middot;
+  <a href="#blinded-radiological-review">Clinician Review</a> &middot;
+  <a href="#knowledge-distillation-and-inference-latency">Distillation</a> &middot;
+  <a href="#repository-structure">Repository</a> &middot;
+  <a href="#quick-start">Quick Start</a> &middot;
+  <a href="#citation">Citation</a>
+</p>
 
 </div>
 
----
-
-## Table of Contents
-
-- [Overview](#overview)
-- [Key Features](#key-features)
-- [Architecture](#architecture)
-- [Results](#results)
-- [Repository Structure](#repository-structure)
-- [Requirements Summary](#requirements-summary)
-- [System Specifications](#system-specifications)
-- [Getting Started](#getting-started)
-- [Timing and Computational Cost](#timing-and-computational-cost)
-- [Methodology at a Glance](#methodology-at-a-glance)
-- [Interpretability](#interpretability)
-- [Citation](#citation)
-- [Authors and Ownership](#authors-and-ownership)
-- [License](#license)
-- [Acknowledgements](#acknowledgements)
+> [!IMPORTANT]
+> **Clinical Scope (PCOM vs. PCOS):** Ultrasound imaging alone assesses **polycystic ovarian morphology (PCOM)**, which is one component of the Rotterdam criteria. It is not a standalone clinical diagnosis of polycystic ovary syndrome (PCOS), which also requires hyperandrogenism and/or ovulatory dysfunction. All framing, evaluations, and deployment caveats in this repository reflect PCOM classification.
 
 ---
 
-## Overview
+## Key Highlights
 
-**HyConDViT-Net** is a hybrid deep-learning framework that fuses **nine
-ImageNet-pretrained backbones** drawn from three architecturally distinct families —
-**convolutional networks**, **vision transformers**, and **detection backbones** —
-into a single calibrated classifier for PCOS detection from ovarian ultrasound
-images.
-
-Unlike the many PCOS-classification studies that report near-perfect accuracy on
-fewer than two thousand images under a single train/test split — a regime in which
-pretrained networks memorise rather than generalise — HyConDViT-Net is trained on a
-corpus of **11,784 images**, evaluated under **five-run Monte Carlo cross-validation**
-with **bootstrap confidence intervals** and **leave-one-out cross-validation**, and
-independently validated on a **fully held-out external corpus of 3,856 images**. The
-result is a set of performance figures that are defensible, reproducible, and
-representative of behaviour under genuine clinical conditions.
-
-The framework does not merely average its constituents. It learns a **weighted
-fusion** over the nine backbones, **temperature-calibrates** each architectural
-family, and **optimises the decision threshold** on held-out validation data so that
-the operating point is aligned with the clinical priority of minimising missed
-diagnoses.
+- **Leakage-Free Data Integrity Audit:** Audited 11,784 images in the primary public PCOS ultrasound dataset, removing **7,788 exact duplicates (66.1%)** and **1,140 near-duplicate label conflicts (27 groups)** to retain **2,856 deduplicated images across 1,342 disjoint visual groups** for strict group-aware 70/15/15 splits.
+- **Two-Stage Calibrated Hybrid Logit Fusion:** Combines **9 backbones** across **3 architectural families** (Convolutional, Vision Transformer, and Detection-derived proxy backbones) via temperature-scaled logits, within-family simplex fusion (Stage A), and 5-fold out-of-fold across-family fusion with bounded Platt scaling (Stage B).
+- **Rigorous 15-Run Multi-Seed Evaluation:** Evaluated across 5 group-split seeds (`42, 85, 128, 171, 214`) x 3 training seeds (`42, 100, 2026`), achieving **94.71% accuracy**, **0.9637 F1**, **0.9929 AUC**, and **0.0528 ECE**.
+- **Shortcut & Domain-Shift Transparency:** Demonstrates that metadata-only Random Forests hit **1.0000 AUC** on raw public files due to format/resolution artifacts, and documents severe cross-hospital domain shift across three independent external cohorts (AUC **1.0000** on Disjoint Kaggle vs. **0.6346** on Fatemieh Hospital mirror and **0.4323** on PCOSGen).
+- **Blinded Dual-Radiologist Interpretability Review:** Two independent clinicians reviewed **50 blinded Grad-CAM/Grad-CAM++ panels**, reaching **98.0% observed agreement** ($\kappa = 0.960$, 95% CI `0.872` to `1.000`). All 50 review panels, blinded sheets, and answer keys are included in `clinician_review_pack_for_doctors/`.
+- **19.0x Faster Edge-Ready Distillation:** Compresses the 397.3M-parameter teacher into a **25.9M-parameter ResNet50-d student** (96.98% accuracy vs. 97.36% teacher; **2.86 ms/image** at batch size 1, **0.82 ms/image** at batch size 32).
 
 ---
 
-## Key Features
+## Architecture and Calibrated Fusion
 
-| | |
-|---|---|
-| **Tri-family hybrid** | 3 CNN + 3 Transformer + 3 Detection backbones, fused into one model |
-| **Learnable fusion** | Mixture weights on the probability simplex, not uniform voting |
-| **Per-family calibration** | Temperature scaling per architectural family |
-| **Threshold optimisation** | Decision threshold fitted on validation data (θ\* ≈ 0.36) |
-| **Frozen-backbone probing** | Only 1.2–11 % of parameters trainable — overfitting suppressed |
-| **Honest evaluation** | 5-run Monte Carlo CV + bootstrap CIs + LOOCV + external validation |
-| **Interpretability** | Grad-CAM, attention rollout, and expert radiological review |
-| **Deployable** | Knowledge distillation into a single-backbone student (≈9× cheaper) |
-| **Reproducible** | Deterministic seeding, auto dataset download, run-level checkpointing |
+HyConDViT-Net pairs a **two-stage fine-tuning schedule** (Stage 1: frozen cached features for head warm-up; Stage 2: selective upper-stage fine-tuning with Focal loss $\gamma=1.5$, label smoothing `0.05`, and class-balanced sampling) with a **two-stage calibrated logit fusion pipeline** collapsed into a single weighted logit sum plus a single Platt calibration transform $(T, b)$.
 
----
+```mermaid
+flowchart LR
+    Input["Ultrasound Image<br/>224 x 224 Standardised"] --> Audit["Group-Disjoint Split<br/>No Exact / Near-Dup Leakage"]
+    Audit --> CNN["Convolutional Family (3)<br/>ResNet50, DenseNet201, EfficientNet-B5"]
+    Audit --> ViT["Transformer Family (3)<br/>ViT-Base/16, Swin-Base, PiT-B"]
+    Audit --> Det["Detection-Proxy Family (3)<br/>ResNet50-d, EfficientNet-B4, ECA-ResNet50-d"]
 
-## Architecture
+    CNN --> StageA1["Stage A: Temp Scaling +<br/>Within-Family Simplex + Platt"]
+    ViT --> StageA2["Stage A: Temp Scaling +<br/>Within-Family Simplex + Platt"]
+    Det --> StageA3["Stage A: Temp Scaling +<br/>Within-Family Simplex + Platt"]
 
-```
-                                  ┌─────────────────────────────┐
-                                  │      Ovarian Ultrasound     │
-                                  │        Image (224×224)      │
-                                  └──────────────┬──────────────┘
-                                                 │
-        ┌────────────────────────┬───────────────┼───────────────┬────────────────────────┐
-        ▼                        ▼               ▼               ▼                        ▼
-  ┌───────────┐          ┌───────────┐    ┌───────────┐   ┌───────────┐          ┌───────────┐
-  │  CNN ×3   │          │ Transformer│   │ Detection │   │    ...     │          │    ...    │
-  │ ResNet50  │          │  ViT-B/16  │   │ RT-DETR   │   │  (frozen   │          │  (frozen  │
-  │ DenseNet  │          │  Swin-B    │   │ YOLO-NAS  │   │  backbones │          │ backbones)│
-  │ EffNetB5  │          │  PiT-B     │   │ EffDet    │   │   + MLP)   │          │           │
-  └─────┬─────┘          └─────┬─────┘    └─────┬─────┘   └─────┬─────┘          └─────┬─────┘
-        │  softmax(z/τ_cnn)     │ softmax(z/τ_tr) │ softmax(z/τ_det)  ...                  ...
-        └────────────────────────┴───────────────┴───────────────┴────────────────────────┘
-                                                 │
-                                  ┌──────────────▼──────────────┐
-                                  │   Learnable Weighted Fusion │
-                                  │   p̂ = Σ wᵢ · pᵢ,  w = softmax(α) │
-                                  │   threshold θ* (val-optimised)  │
-                                  └──────────────┬──────────────┘
-                                                 ▼
-                                  ┌─────────────────────────────┐
-                                  │   Infected  /  Non-Infected │
-                                  └─────────────────────────────┘
+    StageA1 --> StageB["Stage B: 5-Fold Val OOF<br/>Across-Family Simplex + Platt (T, b)"]
+    StageA2 --> StageB
+    StageA3 --> StageB
+
+    StageB --> Thresh["Operating Thresholds<br/>F1 (0.28), Youden J (0.28), Se>=0.95 (0.355)"]
+    StageB --> KD["Knowledge Distillation<br/>ResNet50-d Student (25.9M, 19.0x faster)"]
 ```
 
-The nine constituents, organised by family:
+### Nine Backbone Specifications
 
-| Family | Models | timm backbone | Trainable |
-|---|---|---|:---:|
-| **Convolutional** | ResNet50 | `resnet50` | 9.1 % |
-| | DenseNet201 | `densenet201` | 11.0 % |
-| | EfficientNetB5 | `tf_efficientnet_b5` | 7.7 % |
-| **Transformer** | ViT-Base/16 | `vit_base_patch16_224` | 1.2 % |
-| | Swin-Base | `swin_base_patch4_window7_224` | 1.5 % |
-| | PiT-B | `pit_b_224` | 1.8 % |
-| **Detection** | RT-DETR-R50 | `resnet50d` | 9.1 % |
-| | YOLO-NAS-B4 | `tf_efficientnet_b4` | 10.7 % |
-| | EfficientDet-ECA50 | `ecaresnet50d` | 9.1 % |
+| Family | Backbone | `timm` Identifier | Feature Dim ($d_f$) | Stage 2 Unfrozen Modules |
+| :--- | :--- | :--- | :---: | :--- |
+| **Convolutional** | ResNet50 | `resnet50` | 2048 | `layer3`, `layer4` |
+| **Convolutional** | DenseNet201 | `densenet201` | 1920 | Dense blocks 3-4, transition 3, `norm5` |
+| **Convolutional** | EfficientNet-B5 | `tf_efficientnet_b5` | 2048 | Last 2 block stages, conv head, `bn2` |
+| **Transformer** | ViT-Base/16 | `vit_base_patch16_224` | 768 | Last 4 transformer blocks, `norm` |
+| **Transformer** | Swin-Base | `swin_base_patch4_window7_224` | 1024 | Last 2 stages, `norm` |
+| **Transformer** | PiT-B | `pit_b_224` | 1024 | Last 2 transformer stages, `norm` |
+| **Detection-Proxy\*** | ResNet50-d (RT-DETR) | `resnet50d` | 2048 | `layer3`, `layer4` |
+| **Detection-Proxy\*** | EfficientNet-B4 (YOLO-NAS) | `tf_efficientnet_b4` | 1792 | Last 2 block stages, conv head, `bn2` |
+| **Detection-Proxy\*** | ECA-ResNet50-d (EfficientDet) | `ecaresnet50d` | 2048 | `layer3`, `layer4` |
+
+> [!NOTE]
+> \*Detection-derived proxy backbones are initialized from ImageNet classification weights only (no detection head, FPN, or localization loss), isolating backbone inductive bias from object-detection supervision.
+
+<details>
+<summary><strong>Training &amp; Calibration Hyperparameters (Click to expand)</strong></summary>
+
+- **Input &amp; Batching:** `224 x 224` RGB, batch size `32`, class-balanced sampling with replacement, no test-time augmentation (TTA).
+- **Optimizer &amp; Loss:** `AdamW` (weight decay `3e-4`), cosine annealing, gradient clipping `<= 1.0`, Focal loss ($\gamma = 1.5$, label smoothing `0.05`), base head dropout $\delta = 0.45$.
+- **Stage 1 (Frozen Cached Features):** Up to `30` epochs, early-stopping patience `6`, head LR `3e-4`.
+- **Stage 2 (Selective Fine-Tuning):** `12` epochs, backbone LR `3e-5`, head LR `6e-5`, best checkpoint selected by `val AUC - 0.03 * NLL`.
+- **Calibration &amp; Thresholding:** Member temperatures $\tau_i \in [0.75, 10]$ via L-BFGS on validation NLL; bounded Platt scaling ($T_f \in [0.75, 5]$, $b_f \in [-1.5, 1.5]$); 141-point threshold grid in `[0.15, 0.85]`. On the retained reference run (`mc5_s214_tr100`): $\theta_{F_1} = 0.28$, $\theta_J = 0.28$, $\theta_{\mathrm{Se} \ge 0.95} = 0.355$.
+- **Precision &amp; Determinism:** `bfloat16` AMP, deterministic cuDNN kernels, fixed seeds. Full end-to-end notebook runtime: **3.74 hours** on a single NVIDIA GeForce RTX 5070 (12 GB VRAM; peak PyTorch allocation `4.14 GB` during Swin-Base fine-tuning).
+
+</details>
 
 ---
 
-## Results
+## Dataset Integrity Audit
 
-Mean over five Monte Carlo runs. **HyConDViT-Net** is the full nine-model hybrid;
-**HyConViT-Net (6)** is the CNN + Transformer variant.
+Before any training or evaluation, all four public ultrasound cohorts were audited for exact duplicates, cross-dataset overlaps, and near-duplicate label conflicts via perceptual hashing and visual grouping.
 
-| Model | Accuracy | Precision | Recall | F1 | AUC | MCC |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|
-| Best individual (RT-DETR-R50) | 0.9511 | 0.9830 | 0.9312 | 0.9564 | 0.9924 | 0.9026 |
-| Trans-Fusion | 0.9641 | 0.9885 | 0.9487 | 0.9682 | 0.9955 | 0.9281 |
-| HyConViT-Net (6) | 0.9500 | 0.9901 | 0.9223 | 0.9550 | 0.9949 | 0.9017 |
-| **HyConDViT-Net (9)** | **0.9708** | 0.9637 | **0.9866** | **0.9750** | **0.9955** | **0.9404** |
+| Cohort | Source | Readable | Removed (Duplicates / Overlaps / Conflicts) | Retained Images | Disjoint Groups | Class Split (PCOM+ / Non-PCOM) |
+| :--- | :--- | :---: | :--- | :---: | :---: | :---: |
+| **Primary (PCOS XAI)** | [Kaggle](https://www.kaggle.com/datasets/ibadeus/pcos-xai-ultrasound-dataset) | 11,784 | 7,788 exact dups (66.1%) + 1,140 near-dup conflicts (27 groups) | **2,856** | **1,342** | 2,156 / 700 |
+| **External 1 (Disjoint Kaggle)** | [Kaggle](https://www.kaggle.com/datasets/anaghachoudhari/pcos-detection-using-ultrasound-images) | 1,922 | 2 exact dups + 1,023 exact &amp; 328 near overlaps with primary (70.4%) | **569** | **501** | 177 / 392 |
+| **External 2 (Fatemieh Mirror)** | [GitHub](https://github.com/HananSaadat/ovarian_ultrasound_dataset) / [Kaggle](https://www.kaggle.com/datasets/samihamuntahamahin/ovarian-condition-dataset) | 301 | 2 exact dups + 1 near overlap + 2 near-dup conflicts (1 group) | **296** | **290** | 114 / 182 |
+| **External 3 (PCOSGen Test)** | [Zenodo](https://zenodo.org/records/14591782) | 1,468 | 8 exact conflicts + 15 exact dups + 18 exact &amp; 962 near overlaps (67.8%) + 48 near-dup conflicts (15 groups) | **417** | **289** | 56 / 361 |
 
-**Highlights**
+Primary dataset splits use a **70 / 15 / 15 group-disjoint partition** (`939` train / `201` validation / `202` test groups; `372` to `530` test images across the 5 split seeds).
 
-- The learnable, calibrated fusion lifts **recall from the 0.81–0.95 band** of the
-  individual and uniformly averaged configurations **to 0.9866** — the highest
-  sensitivity in the study — at the cost of only a modest precision trade-off.
-- **External validation**: 0.992 accuracy on 3,856 independently acquired images
-  (every configuration exceeded 0.979).
-- **Knowledge distillation**: a single RT-DETR-R50 student reached **0.9654** test
-  accuracy — a **+0.0118** gain over the standalone backbone — recovering most of the
-  teacher's performance at roughly one-ninth of the inference cost.
-- **Radiological validation**: two independent obstetrician–gynaecologists confirmed
-  that the model's class-activation maps concentrate on the ovarian stroma and
-  perifollicular regions relevant to PCOS assessment.
+---
+
+## Experimental Results
+
+### 15-Run Multi-Seed Benchmark (Mean +/- SD)
+
+| Model / Family | Backbones | Accuracy | Sensitivity | Specificity | F1 Score | ROC-AUC | ECE | Brier | NLL |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **HyConDViT-Net** | **9** | **0.9471 +/- 0.0196** | 0.9492 +/- 0.0266 | **0.9391 +/- 0.0487** | 0.9637 +/- 0.0145 | **0.9929 +/- 0.0055** | 0.0528 +/- 0.0168 | 0.0458 +/- 0.0176 | 0.1321 +/- 0.0481 |
+| **Trans-Fusion** | 3 | **0.9477 +/- 0.0207** | **0.9505 +/- 0.0293** | 0.9388 +/- 0.0493 | **0.9640 +/- 0.0153** | 0.9926 +/- 0.0057 | **0.0514** | **0.0450** | **0.1305** |
+| **HyConViT-Net** | 6 | 0.9458 +/- 0.0203 | - | - | 0.9625 | 0.9928 | 0.0519 | - | - |
+| **Det-Fusion** | 3 | 0.9426 +/- 0.0224 | - | - | 0.9600 | 0.9921 | 0.0567 | - | - |
+| **CNN-Fusion** | 3 | 0.9374 +/- 0.0199 | - | - | 0.9566 | 0.9894 | 0.0589 | - | - |
+| *Best Single (PiT-B)* | 1 | 0.9304 +/- 0.0223 | - | - | - | 0.9934 | - | - | - |
+| *Weakest Single (ResNet50)* | 1 | 0.8641 +/- 0.0292 | - | - | - | 0.9742 | - | - | - |
+
+### Component Ablation (HyConDViT-Net, 15-Run Mean)
+
+| Variant | Description | Threshold | Accuracy | ECE | Brier | NLL |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **U** | Uniform unweighted average | 0.50 | 0.9223 | 0.0973 | 0.0495 | 0.1757 |
+| **W** | Learned simplex weights + Platt (no member temps) | 0.50 | 0.9310 | 0.0534 | **0.0431** | **0.1263** |
+| **C** | Full calibrated fusion (with member temp scaling) | 0.50 | 0.9320 | **0.0528** | 0.0458 | 0.1321 |
+| **C ($F_1$)** | Full calibrated + validation $F_1$ threshold | $\theta_{F_1}$ | **0.9471** | 0.0528 | 0.0458 | 0.1321 |
+| **C ($J$)** | Full calibrated + Youden's $J$ threshold | $\theta_J$ | 0.9393 | 0.0528 | 0.0458 | 0.1321 |
+| **C (95)** | Full calibrated + high-sensitivity ($\mathrm{Se} \ge 0.95$) threshold | $\theta_{95}$ | 0.9392 | 0.0528 | 0.0458 | 0.1321 |
+
+### Shortcut & Confounding Controls
+
+- **Metadata-Only Baselines (5 splits):** Random Forest using only `(Width, Height, File KB)` and Random Forest using 9 image-file descriptors both reached **1.0000 Accuracy** and **1.0000 AUC**; Logistic Regression on 9 descriptors reached **0.9927 Accuracy** and **0.9737 AUC**, confirming strong non-clinical file shortcuts in raw public PCOS datasets.
+- **Masking & Standardisation Stress Test (Retained HyConDViT-Net, $N=530$):**
+  - Standardised input: **0.9736 Accuracy** (AUC `0.9979`)
+  - Unstandardised input: **0.9491 Accuracy**
+  - Central 50% masked (ovarian parenchyma removed): **0.9623 Accuracy** (Specificity `1.0000`)
+  - Outside central 60% masked (border annotations removed): **0.9698 Accuracy**
+
+---
+
+## Triple External Validation
+
+To test true clinical generalization without dataset overlap, both the retained reference model (`mc5_s214_tr100`) and all 15 multi-seed runs were evaluated on three strictly deduplicated external cohorts.
+
+| External Cohort | $N$ | Retained Accuracy | Retained Specificity | Retained ROC-AUC [95% CI] | Retained ECE | 15-Run Accuracy | 15-Run ROC-AUC |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **External 1: Disjoint Kaggle** | 569 | **0.9684** | - | **1.0000** `[1.000, 1.000]` | 0.0648 | 0.9427 +/- 0.0336 | 1.0000 |
+| **External 2: Fatemieh Mirror** | 296 | 0.3919 | 0.0110 | **0.6346** `[0.569, 0.702]` | 0.5104 | 0.3854 +/- 0.0012 | 0.6048 +/- 0.0259 |
+| **External 3: PCOSGen Test** | 417 | 0.1535 | 0.0222 | **0.4323** `[0.368, 0.492]` | 0.8331 | 0.1541 +/- 0.0039 | 0.4872 +/- 0.0808 |
+
+> [!TIP]
+> **Takeaway:** Near-perfect internal and same-ecosystem Kaggle metrics (`0.9929` and `1.0000` AUC) do **not** guarantee cross-hospital generalization. Severe specificity collapse (`0.0110` to `0.0222`) on independent clinical cohorts highlights the necessity of multi-center training, site-specific recalibration, and strict shortcut auditing before clinical deployment.
+
+---
+
+## Blinded Radiological Review
+
+Two independent clinicians from **Cumilla Medical College and Hospital** (**Dr. Ummy Habiba Rekha** and **Dr. Tanjina Jerin**) evaluated **50 blinded attribution panels** (`15 TP`, `16 TN`, `10 Borderline`, `7 FN`, `2 FP`) without access to ground-truth labels or model predictions.
+
+| Metric | Value | Breakdown of Plausible Panels |
+| :--- | :---: | :--- |
+| **Observed Inter-Rater Agreement** | **98.0%** (49 / 50) | **True Positives (TP):** 13 / 15 |
+| **Cohen's Kappa ($\kappa$)** | **0.960** (95% CI `0.872` to `1.000`) | **True Negatives (TN):** 4 / 16 |
+| **PABAK / Gwet's AC1** | **0.960** / **0.960** | **Borderline Cases:** 3 / 10 |
+| **Overall Consensus** | 22 Plausible, 27 Implausible, 1 Disagreement | **Errors (FN + FP):** 2 / 9 |
+
+All 50 blinded case images (`CASE_01.png` through `CASE_50.png`), the blinded scoring sheet (`clinician_review_blinded_sheet.csv`), and the unblinded key (`clinician_review_answer_key.csv`) are provided in [`clinician_review_pack_for_doctors/`](clinician_review_pack_for_doctors/).
+
+---
+
+## Knowledge Distillation and Inference Latency
+
+To enable practical single-model deployment without sacrificing calibration, the 9-backbone teacher (`397.3 M` parameters) was distilled into a single **ResNet50-d student** (`25.9 M` parameters).
+
+| Model | Parameters | Accuracy | ECE | Latency (BS = 1) | Latency (BS = 32) | Speedup (BS = 1 / BS = 32) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Teacher (HyConDViT-Net)** | 397.3 M | 0.9736 | 0.0338 | 54.46 ms/img | 6.32 ms/img | 1.0x / 1.0x |
+| **Distilled Student (ResNet50-d)** | **25.9 M** | **0.9698** | **0.0343** | **2.86 ms/img** | **0.82 ms/img** | **19.0x / 7.7x** |
+| *Standalone ResNet50-d (No KD)* | 25.9 M | 0.9302 | 0.0862 | 2.86 ms/img | 0.82 ms/img | 19.0x / 7.7x |
 
 ---
 
 ## Repository Structure
 
-```
-.
-├── HyConDViT_Net_PCOS_v3_Main.ipynb   # End-to-end pipeline (self-contained)
-├── Fig/                               # Generated figures (EDA, results, XAI)
-│   ├── fig02_feature_distributions_*.png
-│   ├── fig03_*.png / fig07_*.png       # EDA: samples, correlation, resolution
-│   ├── fig06_results_heatmap.png
-│   ├── fig07_cm_individual.png / fig08_cm_hybrid.png
-│   ├── fig09_roc_curves.png / fig10_pr_curves.png
-│   ├── fig11_threshold_sensitivity.png
-│   ├── fig12_mc_stability.png / fig13_accuracy_bar.png
-│   ├── fig14_gradcam_*.png / fig15_vit_attention_rollout.png
-│   └── fig17_external_validation.png
-├── requirements.txt                   # Python dependencies
-├── LICENSE
-└── README.md
-```
-
----
-
-## Requirements Summary
-
-| Category | Requirement |
-|---|---|
-| **Language** | Python 3.12 |
-| **Deep-learning framework** | PyTorch 2.x + torchvision ≥ 0.15 |
-| **Model zoo** | timm ≥ 1.0.0 (all nine pretrained backbones) |
-| **Numerics / data** | NumPy ≥ 1.24, pandas ≥ 2.0, SciPy ≥ 1.11 |
-| **ML utilities** | scikit-learn ≥ 1.3 (splitting, metrics) |
-| **Imaging** | Pillow ≥ 10.0 |
-| **Visualisation** | Matplotlib ≥ 3.7, seaborn ≥ 0.13 |
-| **Dataset access** | kagglehub ≥ 0.3.4 (automatic download) |
-| **Accelerator** | CUDA-capable GPU, ≥ 8 GB VRAM |
-| **Disk** | ≈ 5 GB (datasets + checkpoints + figures) |
-
-Install everything with:
-
-```bash
-pip install -r requirements.txt
+```text
+HyConDVitNet-PCOS/
+├── HyConDViT_Net_PCOS_v4_Revision_Update.ipynb   # Primary v4 major-revision notebook (full pipeline)
+├── HyConDViT_Net_PCOS_v4_Revision_Update.html    # Rendered static HTML export of the v4 notebook
+├── clinician_review_pack_for_doctors/            # Blinded radiological review package
+│   ├── clinician_review_blinded_sheet.csv        # Blinded clinician scoring form
+│   ├── clinician_review_answer_key.csv           # Unblinded case mapping & ground truth
+│   └── clinician_review_v4_final/                # CASE_01.png ... CASE_50.png attribution panels
+├── requirements.txt                              # Python dependencies
+└── README.md                                     # Project documentation
 ```
 
 <details>
-<summary><b>requirements.txt</b> (click to expand)</summary>
+<summary><strong>Archived v3 &amp; Exploratory Notebooks (Click to expand)</strong></summary>
 
-```
-torch>=2.0
-torchvision>=0.15
-timm>=1.0.0
-numpy>=1.24
-pandas>=2.0
-scikit-learn>=1.3
-scipy>=1.11
-Pillow>=10.0
-matplotlib>=3.7
-seaborn>=0.13
-kagglehub>=0.3.4
-```
+The repository also retains earlier development and v3 submission notebooks for historical provenance:
+- `HyConDViT_Net_PCOS_v3_Main.ipynb`
+- `HyConDViT_Net_PCOS_v3_Main (3).ipynb`
+- `HyConDViT_Net_PCOS_v3_Optimized (1).ipynb`
+- `HyConViT_Net_PCOS_Extended.ipynb`
+- `mcnemar-s-test.ipynb`
+- `pcos-extended.ipynb`
+- `pcos-xtended-optimized.ipynb`
+
+For all results reported in the revised manuscript, use **`HyConDViT_Net_PCOS_v4_Revision_Update.ipynb`**.
+
 </details>
 
 ---
 
-## System Specifications
+## Quick Start
 
-The framework was developed and benchmarked on the following configuration. It is
-designed to run on a single consumer-grade GPU and detects its runtime environment
-(Colab, Kaggle, Jupyter, or local) automatically.
+### Tested Environment
 
-| Component | Specification |
-|---|---|
-| **GPU** | NVIDIA GeForce RTX 5060 |
-| **GPU memory** | 8,151 MiB (GDDR6) |
-| **Peak training footprint** | ≈ 2.9 GiB |
-| **Driver / CUDA** | Driver 595.71.05 · CUDA 13.2 |
-| **Operating system** | Linux |
-| **Python** | 3.12.13 |
-| **Mixed precision** | `bfloat16` automatic mixed precision |
-| **Determinism** | Global seeding of `random`, `numpy`, `torch`, and CUDA |
+- **OS &amp; Hardware:** Linux workstation, NVIDIA GeForce RTX 5070 (12 GB VRAM; peak allocation `4.14 GB`)
+- **Software Stack:** [Python](https://www.python.org/) `3.14.10`, [PyTorch](https://pytorch.org/) `2.15.0+cu132` with [CUDA](https://developer.nvidia.com/cuda-zone) `13`, [timm](https://github.com/huggingface/pytorch-image-models) `1.0.32`, `kagglehub 1.0.3`
 
-> **Memory efficiency.** The nine-model hybrid is engineered to fit comfortably on
-> an 8 GB card: constituents are constructed, evaluated, and moved to host memory
-> sequentially; fusion learning runs under a no-gradient context so that only nine
-> mixture parameters retain gradients; and accelerator memory is reclaimed between
-> models. The peak footprint of ≈ 2.9 GiB leaves ample headroom for concurrent
-> workloads.
-
----
-
-## Getting Started
-
-### 1. Install dependencies
+### Setup &amp; Execution
 
 ```bash
+git clone https://github.com/evanmahmud/HyConDVitNet-PCOS.git
+cd HyConDVitNet-PCOS
 pip install -r requirements.txt
+jupyter notebook HyConDViT_Net_PCOS_v4_Revision_Update.ipynb
 ```
 
-### 2. Datasets — downloaded automatically
-
-Both corpora are fetched by the notebook via `kagglehub`; **no manual download is
-required.** The notebook resolves data paths for whichever environment it detects.
-
-| Role | Kaggle dataset | Images |
-|---|---|---|
-| **Primary** (train / val / test) | [`ibadeus/pcos-xai-ultrasound-dataset`](https://www.kaggle.com/datasets/ibadeus/pcos-xai-ultrasound-dataset) | 11,784 |
-| **External** (held-out validation) | [`anaghachoudhari/pcos-detection-using-ultrasound-images`](https://www.kaggle.com/datasets/anaghachoudhari/pcos-detection-using-ultrasound-images) | 3,856 |
-
-*(Kaggle authentication may be required on first download; see the
-[kagglehub documentation](https://github.com/Kaggle/kagglehub).)*
-
-### 3. Run the pipeline
-
-```bash
-jupyter lab HyConDViT_Net_PCOS_v3_Main.ipynb
-```
-
-Run all cells top to bottom. The pipeline executes, in order:
-
-1. Environment detection and automatic dataset download
-2. Exploratory data analysis and image-level statistics
-3. Augmentation (fivefold, applied before partitioning)
-4. Individual-backbone training (frozen-backbone linear probing)
-5. Partial fine-tuning of the terminal blocks
-6. Hybrid fusion, temperature calibration, and threshold optimisation
-7. Five-run Monte Carlo cross-validation with bootstrap confidence intervals
-8. Leave-one-out cross-validation
-9. Knowledge distillation into a single-backbone student
-10. External validation on the held-out corpus
-11. Interpretability visualisation (Grad-CAM, attention rollout)
-
-Each Monte Carlo run is checkpointed to disk, so an interruption forfeits at most a
-single run.
+To inspect every output table, plot, and audit metric without re-running the 3.74-hour GPU pipeline, open `HyConDViT_Net_PCOS_v4_Revision_Update.html` directly in any web browser.
 
 ---
 
-## Timing and Computational Cost
+## Authors &amp; Affiliations
 
-Wall-clock times measured on a single NVIDIA RTX 5060.
+| Author | Affiliation | Contact |
+| :--- | :--- | :--- |
+| **Md Kawser Islam** | Faculty of Science, Deakin University, Victoria, Australia | `s225586507@deakin.edu.au` |
+| **Md Mahmudul Hoque\*** | Resndevs Lab, Cumilla, Bangladesh &amp; Dept. of CSE, Comilla University, Cumilla, Bangladesh | `cse.mahmud.evan@gmail.com` |
+| **Md. Saiful Islam** | Dept. of ICE, Noakhali Science and Technology University, Noakhali, Bangladesh | `saif.ice24@gmail.com` |
+| **Md. Sourav Talukder** | Dept. of Green Energy Technology, Pondicherry University, India &amp; Dept. of EEE, United International University, Dhaka, Bangladesh | `souravccnust@gmail.com` |
+| **Abdullah Rakib Akand** | Dept. of CSE, Asian University of Bangladesh &amp; Hybrid Computational Intelligence Lab, Research and Innovation (PAARI), Dhaka, Bangladesh | `abdullahrakib@aub.ac.bd` |
+| **Ohidujjaman** | Dept. of CSE, United International University, Dhaka, Bangladesh | `ohidujjaman@cse.uiu.ac.bd` |
+| **Mahmudul Hasan\*** | Dept. of CSE, Comilla University, Cumilla, Bangladesh | `mh@cou.ac.bd` |
 
-| Stage | Time | Notes |
-|---|---:|---|
-| **Five-run Monte Carlo cross-validation** | **1,829.4 min (≈ 30.5 h)** | ≈ 6.1 h per run |
-| **Full notebook** (MC-CV + LOOCV + KD + external + all figures) | **2,435.5 min (≈ 40.6 h)** | end to end |
-| Per Monte Carlo run | ≈ 6.1 h | 9 backbones + fusion + evaluation |
-| Knowledge distillation | 15 epochs | single-backbone student |
-| Peak GPU memory | ≈ 2.9 GiB | of 8,151 MiB available |
-
-> **Data footprint per run.** Each run uses a stratified 70/15/15 split at the level
-> of original images (8,248 / 1,768 / 1,768), which — after fivefold augmentation —
-> yields 41,240 training, 8,840 validation, and 8,840 test instances.
-
----
-
-## Methodology at a Glance
-
-- **Frozen-backbone linear probing** — backbones are held fixed; only the classifier
-  heads and (later) a single terminal block per backbone are trained. This confines
-  the trainable-parameter budget to 1.2–11 % and makes any hybrid gain attributable
-  to representational diversity rather than added capacity.
-- **Augmentation before partitioning** — the corpus is expanded fivefold *before*
-  splitting, and all augmented copies of an image are kept in the same partition, so
-  train, validation, and test share one difficulty distribution and no leakage
-  occurs.
-- **Imbalance handling** — a weighted random sampler at the batch level and a focal
-  objective with class weights at the loss level.
-- **Label-noise injection** — a small fraction of training labels is flipped per run,
-  reflecting documented inter-observer disagreement in gynaecological ultrasound.
-- **Mixed precision** — training runs in `bfloat16` with a gradient-finiteness guard,
-  which removes the numerical overflow that half precision can induce in certain
-  backbones.
-
----
-
-## Interpretability
-
-The repository generates gradient-based class-activation maps for a representative
-member of each family and for the fused model, attention-rollout maps for the
-transformer constituent, and a correct-versus-incorrect gallery. The activation maps
-were reviewed by two practising obstetrician–gynaecologists, who confirmed that the
-highlighted regions correspond to clinically meaningful ovarian morphology.
+*\*Corresponding authors.*
 
 ---
 
 ## Citation
 
-If you use this work, please cite:
+If you use this codebase, data-auditing protocol, or blinded clinician review pack in your research, please cite:
 
 ```bibtex
-@article{hoque2026hycondvit,
-  title   = {HyConDViT-Net: A Vision-Based Hybrid Deep Learning Approach Integrating
-             CNNs, Vision Transformers, and Detection Backbones for PCOS Detection
-             from Ultrasound Imaging},
-  author  = {Hoque, Md Mahmudul and Hasan, Mahmudul},
-  year    = {2026}
+@article{islam2026hycondvitnet,
+  title   = {HyConDViT-Net: Calibrated hybrid neural logit fusion for polycystic ovarian morphology classification in ultrasonography},
+  author  = {Islam, Md Kawser and Hoque, Md Mahmudul and Islam, Md. Saiful and Talukder, Md. Sourav and Akand, Abdullah Rakib and Ohidujjaman and Hasan, Mahmudul},
+  journal = {Discover Artificial Intelligence},
+  year    = {2026},
+  note    = {Major Revision},
+  url     = {https://github.com/evanmahmud/HyConDVitNet-PCOS}
 }
 ```
-
----
-
-## Authors and Ownership
-
-This work is owned and maintained by:
-
-| | Author | Role | Contact |
-|---|---|---|---|
-| **Owner** | **Md Mahmudul Hoque** | Lead author · Conceptualization, methodology, and implementation | [cse.mahmud.evan@gmail.com](mailto:cse.mahmud.evan@gmail.com) |
-| **Owner** | **Dr. Mahmudul Hasan** | Principal supervisor · Project administration and review | [mh@cou.ac.bd](mailto:mh@cou.ac.bd) |
-
-**Affiliations** — Department of Computer Science and Engineering, CCN University of
-Science and Technology, Cumilla, Bangladesh · MLXperts Lab, Cumilla, Bangladesh ·
-Department of Computer Science and Engineering, Comilla University, Cumilla,
-Bangladesh.
-
-For questions, collaboration, or licensing enquiries, please contact the owners at
-the addresses above.
-
----
-
-## License
-
-Distributed under the MIT License. See [`LICENSE`](LICENSE) for details.
-
----
-
-## Acknowledgements
-
-We thank the contributors of the publicly available ovarian ultrasound corpora, and
-Dr. Ummy Habiba Rekha and Dr. Tanjina Jerin for their independent radiological review
-of the model's class-activation maps.
